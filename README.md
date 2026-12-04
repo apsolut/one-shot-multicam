@@ -1,5 +1,7 @@
 # Multicam from one phone shot
 
+<p align="center"><a href="https://multicam.apsolut.dev/"><img src="docs/img/app-first-screen.gif" width="960" alt="The Multicam web app, first screen: pick Talk, Scene, Dub or Music, upload a selfie video, and see an example multicam output"></a></p>
+
 **One selfie take → a multicam edit.** Your real footage is **CAM A**. ComfyUI **re-shoots that
 same take from new virtual cameras** (side, 3/4, wide, low…) as **CAM B/C**: same head moves,
 same mouth shapes, frame for frame. Then Multicam cuts A/B/C on word boundaries over your

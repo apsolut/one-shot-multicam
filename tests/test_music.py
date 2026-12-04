@@ -102,3 +102,104 @@ def test_server_exposes_plan_note(tmp_path):
     assert "No clear beat" in st["plan"]["note"]
     assert any(s["cam"] != "A" for s in st["plan"]["shots"])
     assert st["estimate"]["jobs"] >= 2
+
+
+# ---------- no wides over singing (same rule as Talk: no wides over speech)
+from multicam.assemble import cam_tag  # noqa: E402
+from multicam.continuity import guard_shots, speaking  # noqa: E402
+from multicam.music import lyric_spans, sound_spans  # noqa: E402
+from multicam.plan import assign_angles  # noqa: E402
+
+ALL_SUNG = ["0.3-2.4=It's sunny on a summer day", "2.4-3.1=I see", "3.1-6.4=and I want to sit down under the tree",
+            "6.4-8.4=and drink my lemonade", "8.4-10.0=so am I hot"]
+
+
+def overlaps_sung(plan, s):
+    return speaking([{"start": a, "end": b} for a, b in plan["vocal_spans"]], s["start"], s["end"])
+
+
+def test_wide_never_planned_over_lyrics(tmp_path):
+    """The Music example bug: v1 planned CAM C (wide) over 'drink my lemonade'."""
+    plan, _ = build_music_plan(clip(tmp_path, "beat.mp4", 10.04, BEAT), MusicParams(), lyrics=ALL_SUNG,
+                               angle_names={"B": "profile", "C": "wide"})
+    assert plan["vocal_source"] == "lyrics" and plan["params"]["silent_only"] == ["C"]
+    assert plan["vocal_spans"][0] == [0.3, 2.4] and plan["vocal_spans"][-1] == [8.4, 10.0]
+    ins = inserts(plan)
+    assert len(ins) >= 2
+    for s in ins:
+        assert overlaps_sung(plan, s) and s["voiced"]
+        assert s["cam"] != "C", s
+
+
+def test_wide_pin_over_lyrics_is_ignored(tmp_path):
+    plan, _ = build_music_plan(clip(tmp_path, "beat.mp4", 10.04, BEAT), MusicParams(), lyrics=ALL_SUNG,
+                               pins=["m01=C", "m02=C"])
+    assert [s["cam"] for s in inserts(plan)] and all(s["cam"] != "C" for s in inserts(plan))
+
+
+def test_no_lyrics_audible_track_counts_as_sung(tmp_path):
+    """Without lyrics we can't tell singing from the backing track: every audible stretch blocks wides."""
+    plan, _ = build_music_plan(clip(tmp_path, "beat.mp4", 10, BEAT), MusicParams())
+    assert plan["vocal_source"].startswith("audio level")
+    assert plan["vocal_spans"] and plan["vocal_spans"][0][0] < 0.5 and plan["vocal_spans"][-1][1] > 9.5
+    assert inserts(plan) and all(s["cam"] != "C" for s in inserts(plan))
+
+
+def test_wides_allowed_in_silent_gaps(tmp_path):
+    plan, _ = build_music_plan(clip(tmp_path, "quiet.mp4", 10, "anullsrc=r=22050:cl=mono:d={d}"), MusicParams())
+    assert plan["vocal_spans"] == []
+    assert "C" in [s["cam"] for s in inserts(plan)]  # nothing sung: B/C alternate as before
+
+
+def test_sound_spans_finds_the_gap(tmp_path):
+    # 0-3 s tone, 3-6 s silence, 6-9 s tone
+    src = clip(tmp_path, "gap.mp4", 9, "aevalsrc=0.5*sin(2*PI*440*t)*(lt(t\\,3)+gte(t\\,6)):s=22050:d={d}")
+    sp = sound_spans(src, MusicParams())
+    assert len(sp) == 2
+    assert abs(sp[0][1] - 3.0) < 0.15 and abs(sp[1][0] - 6.0) < 0.15
+
+
+def test_assign_angles_wide_only_on_unvoiced_inserts():
+    ins = [{"chunk": f"m0{k}", "words": "", "voiced": v} for k, v in enumerate([True, False, True, False])]
+    assign_angles(ins, ["B", "C"], {}, silent_only=["C"])
+    assert [i["angle"] for i in ins] == ["B", "C", "B", "C"]
+
+
+def test_lyric_spans_are_whole_lines():
+    w = lyric_words(["1.0-2.0=la la la", "4.0-5.5=hey"], 0.3)
+    assert lyric_spans(w) == [[1.0, 2.0], [4.0, 5.5]]
+
+
+def test_render_guard_swaps_wide_over_singing_but_keeps_it_in_a_gap():
+    """A manual edit / pin that puts a wide over a sung span is caught at render, even with no lyric words."""
+    plan = {"angle_names": {"A": "real", "B": "profile", "C": "wide"}, "params": {"silent_only": ["C"]},
+            "vocal_spans": [[0.0, 4.0], [7.0, 10.0]],
+            "shots": [{"i": 0, "cam": "A", "start": 0.0, "end": 2.0},
+                      {"i": 1, "cam": "C", "start": 2.0, "end": 3.5, "chunk": "m01"},
+                      {"i": 2, "cam": "A", "start": 3.5, "end": 4.5},
+                      {"i": 3, "cam": "C", "start": 4.5, "end": 6.0, "chunk": "m02"},
+                      {"i": 4, "cam": "A", "start": 6.0, "end": 10.0}]}
+    clips = {"m01": {"path": "x.mp4", "angle": "C", "src_start": 1.0, "preset": "wide"},
+             "m02": {"path": "y.mp4", "angle": "C", "src_start": 3.5, "preset": "wide"}}
+    out, rep = guard_shots(plan, clips, [], check=False, log=lambda *_: None)
+    assert out["shots"][1]["cam"] == "A" and rep[0]["reason"] == "wide over singing"
+    assert out["shots"][3]["cam"] == "C"  # instrumental gap: the wide stays
+    assert len(rep) == 1
+
+
+def test_ai_base_label_is_not_called_real():
+    assert cam_tag("A", "", False, "(AI base)") == "CAM A (AI base)"
+    assert cam_tag("A", "", False) == "CAM A  real"
+    assert cam_tag("B", "profile", True, "(AI base)") == "CAM B  profile (AI)"
+
+
+def test_music_example_copy_is_honest():
+    root = Path(__file__).resolve().parents[1]
+    ux = (root / "multicam/web/ux.js").read_text()
+    line = next(x for x in ux.splitlines() if x.strip().startswith("music: {loop"))
+    assert "ex_music.mp4" in line and "Real take" not in line
+    cap = ux.split("music: {loop", 1)[1].split("},", 1)[0]
+    assert "AI-generated" in cap and "not a real phone take" in cap
+    gal = (root / "docs/index.html").read_text()
+    entry = next(x for x in gal.splitlines() if 'id: "music"' in x)
+    assert "AI-generated" in entry and "re-shoot" in entry and "real take" not in entry.lower()

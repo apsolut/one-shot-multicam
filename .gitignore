@@ -26,6 +26,7 @@ venv/
 !docs/media/*.mp4
 !docs/media/poster*.jpg
 !docs/img/*.jpg
+!docs/og.png
 screens/
 build/
 dist/

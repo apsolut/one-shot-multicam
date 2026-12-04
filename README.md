@@ -1,6 +1,6 @@
 # Multicam from one phone shot
 
-<p align="center"><a href="https://multicam.apsolut.dev/"><img src="docs/img/app-first-screen.gif" width="960" alt="The Multicam web app, first screen: pick Talk, Scene, Dub or Music, upload a selfie video, and see an example multicam output"></a></p>
+<p align="center"><a href="https://apsolut.github.io/one-shot-multicam/"><img src="docs/img/app-first-screen.gif" width="960" alt="The Multicam web app, first screen: pick Talk, Scene, Dub or Music, upload a selfie video, and see an example multicam output"></a></p>
 
 **One selfie take → a multicam edit.** Your real footage is **CAM A**. ComfyUI **re-shoots that
 same take from new virtual cameras** (side, 3/4, wide, low…) as **CAM B/C**: same head moves,
@@ -12,8 +12,8 @@ A VFX "re-shoot from any angle" app for the Comfy *Open Source Higgsfield* chall
 (video-to-video re-shoot), plus the classic Qwen-Image-Edit 2511 angles + LTX-2.3 ID LoRA path,
 and faster-whisper for the word cuts. MIT licensed.
 
-- **Live gallery (no key needed, before/after):** <https://apsolut.github.io/one-shot-multicam/>
-- **Try it:** <https://multicam.apsolut.dev/> (free runs, a few per visitor, while they last; then bring your own Comfy Cloud key, [get one here](https://platform.comfy.org/profile/api-keys); analyze, plan, edit and render are free, a re-shoot insert is ≈ $0.055 on your Comfy credits. Or run it locally in 2 commands, below)
+- **Gallery:** <https://apsolut.github.io/one-shot-multicam/> (examples, no key needed, before/after)
+- **Run it yourself:** the hosted demo has been archived. Clone this repo and run it on your own ComfyUI / Comfy Cloud key (2 commands below). [Get a key](https://platform.comfy.org/profile/api-keys). Analyze, plan, edit and render are free; a re-shoot insert is ≈ $0.055 on your Comfy credits.
 - **Demo video (1:55):** <https://apsolut.github.io/one-shot-multicam/media/submission_demo.mp4> (the app in action, the ComfyUI workflow, Scene and Dub, v0.1 vs v0.2)
 - **Release / media:** <https://github.com/apsolut/one-shot-multicam/releases/tag/v0.1.0>
 
@@ -112,28 +112,32 @@ call Comfy Cloud directly. The ~150 MB of video and whisper also need a machine,
 runs a small FastAPI server on localhost. The server sends no CORS headers of its own, so other
 websites can't drive your local instance with your key.
 
-**Hosted demo mode (public URL, operator's key, hard cap):**
+**Hosted demo mode (your own public URL, operator's key, hard cap):**
+
+The public hosted demo has been archived; examples now live on the
+[GitHub Pages gallery](https://apsolut.github.io/one-shot-multicam/). The flags below are for if
+you host your own instance.
 
 ```bash
 export COMFY_API_KEY=...        # the operator's key: a server-side secret, never sent to browsers
 multicam serve --host 0.0.0.0 --public --hosted-key-env COMFY_API_KEY --max-jobs 15 --proxy-hops 1
 ```
 
-The live demo runs on Fly.io from the repo's `fly.toml` (Dockerfile build, 1 GB volume at `/data`):
-`fly deploy --remote-only --ha=false`. It is **bring-your-own-key**: every visitor pastes their own
+You can deploy a hosted instance on Fly.io from the repo's `fly.toml` (Dockerfile build, 1 GB volume at `/data`):
+`fly deploy --remote-only --ha=false`. A typical public instance is **bring-your-own-key**: every visitor pastes their own
 Comfy Cloud key (kept in their browser, forwarded per request, never stored or logged).
 
 **Access modes for the operator's key** (`--hosted-access` / `MULTICAM_HOSTED_ACCESS`):
 - `open`: visitors who paste no key use the operator's credits, capped by the guards below.
-- `judge` (the live demo): the operator key is used **only** with a private access code
+- `judge`: the operator key is used **only** with a private access code
   (secret `MULTICAM_JUDGE_CODE`, sent as `X-Judge-Code`; the UI has a small "Have a promo code?" field),
   capped at `MULTICAM_JUDGE_MAX_JOBS` jobs total (default 10) and still under the balance floor.
   Everyone else must bring their own key. Without a configured code, nobody can use the operator key.
   Set it with `fly secrets set MULTICAM_JUDGE_CODE=... COMFY_API_KEY=...`; never commit it.
 
-**Free trial runs** (`--hosted-runs` / `MULTICAM_HOSTED_RUNS`, on in the live demo with 30): visitors with
+**Free trial runs** (`--hosted-runs` / `MULTICAM_HOSTED_RUNS`, e.g. a pool of 30): visitors with
 no key and no promo code may use the operator key for up to `MULTICAM_TRIAL_RUNS_PER_VISITOR` free runs each
-(`--trial-runs-per-visitor`, default 1; the live demo allows 4). A run is one project in any
+(`--trial-runs-per-visitor`, default 1; a hosted instance can allow 4). A run is one project in any
 mode (Talk, Music, Scene or Dub; clips ≤ 30 s), capped at `MULTICAM_TRIAL_JOBS_PER_RUN` Comfy jobs (default
 10, so a 17 s Dub of 9 jobs fits). Its paid steps (for example Dub's translate, then generate, or a
 re-roll) share that one run. The per-visitor limit counts a visitor's distinct runs (projects) by a salted IP
@@ -150,7 +154,7 @@ renders; each can also be set by env var, so a container only needs env):
 
 | Guard | Flag / env | `--public` default |
 |---|---|---|
-| Global job cap, persisted in `<data>/hosted_jobs.json` (reserved atomically before submit, refunded if the job never reached Comfy) | `--max-jobs` / `MULTICAM_MAX_JOBS` | 15 in `open` mode (≈ $0.80 of re-shoot jobs); the live demo uses 0 |
+| Global job cap, persisted in `<data>/hosted_jobs.json` (reserved atomically before submit, refunded if the job never reached Comfy) | `--max-jobs` / `MULTICAM_MAX_JOBS` | 15 in `open` mode (≈ $0.80 of re-shoot jobs); a BYO-key instance uses 0 |
 | Paid jobs per visitor IP per 24 h (IPs stored only as salted hashes) | `--ip-jobs-per-day` / `MULTICAM_IP_JOBS_PER_DAY` | 6 |
 | Uploads per visitor IP per hour | `--ip-projects-per-hour` / `MULTICAM_IP_PROJECTS_PER_HOUR` | 4 |
 | Max video length / size (checked while streaming and with ffprobe) | `--max-upload-s`, `--max-upload-mb` | 30 s / 60 MB |

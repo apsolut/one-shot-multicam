@@ -448,7 +448,7 @@ button.preset.ang{justify-content:flex-start}
 .hdr-dot{background:var(--acc)}
 .mt-badge.new{background:var(--acc);color:#0a0a0a}
 
-/* ---------- GitHub Pages copy of the gallery: "Try it live" pill (white, like the primary CTA) ---------- */
+/* ---------- GitHub Pages copy of the gallery: "Run it yourself" pill (white, like the primary CTA) ---------- */
 .top nav a.hdr-live{display:inline-flex;align-items:center;height:34px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--cta);background:var(--cta);
   color:var(--cta-ink);font-size:var(--t-sm);font-weight:600;white-space:nowrap;text-decoration:none}
 @media (hover:hover){.top nav a.hdr-live:hover{background:#e5e5e5;border-color:#e5e5e5;color:var(--cta-ink)}}

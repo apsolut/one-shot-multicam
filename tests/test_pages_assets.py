@@ -19,7 +19,7 @@ def test_docs_assets_in_sync_with_web_sources():
 
 def test_index_has_no_root_absolute_asset_paths():
     # href="/..." / src="/..." would resolve to apsolut.github.io/ on Pages (404). Only the
-    # data-home link (rewritten to the live app on Pages) may use "/".
+    # data-home link (rewritten on Pages to the GitHub repo / self-host instructions) may use "/".
     bad = [m.group(0) for m in re.finditer(r'<[^>]*\b(?:href|src)="/[^"]*"[^>]*>', INDEX) if "data-home" not in m.group(0)]
     assert not bad, bad
 
@@ -48,7 +48,11 @@ def test_gallery_media_is_relative_and_committed():
         assert (ROOT / "docs" / m).is_file(), m
 
 
-def test_pages_links_point_at_live_app():
+def test_pages_links_point_at_repo_not_hosted_demo():
     js = (ROOT / "multicam" / "web" / "subpage.js").read_text(encoding="utf-8")
-    assert "https://multicam.apsolut.dev/" in js and "github\\.io" in js and "Try it live" in js
-    assert "https://multicam.apsolut.dev/" in INDEX
+    assert "https://multicam.apsolut.dev/" not in js and "Try it live" not in js
+    assert "https://github.com/apsolut/one-shot-multicam" in js and "Run it yourself" in js
+    assert "github\\.io" in js
+    assert "https://multicam.apsolut.dev/" not in INDEX
+    assert "https://apsolut.github.io/one-shot-multicam/" in INDEX
+    assert "one-shot-multicam.fly.dev" not in INDEX

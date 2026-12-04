@@ -6,6 +6,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://multicam.apsolut.dev"
+PAGES = "https://apsolut.github.io/one-shot-multicam"
 
 
 @pytest.fixture()
@@ -38,6 +39,8 @@ def test_og_image_size():
     from PIL import Image
     f = ROOT / "multicam" / "web" / "og.png"
     assert Image.open(f).size == (1200, 630) and f.stat().st_size < 300_000
+    pages = ROOT / "docs" / "og.png"
+    assert pages.is_file() and pages.read_bytes() == f.read_bytes()
 
 
 def _meta(html, attr, key):
@@ -45,8 +48,11 @@ def _meta(html, attr, key):
     return m and m.group(1)
 
 
-@pytest.mark.parametrize("page,url", [("multicam/web/index.html", f"{SITE}/"), ("docs/index.html", f"{SITE}/gallery/")])
-def test_pages_have_full_meta(page, url):
+@pytest.mark.parametrize("page,url,image", [
+    ("multicam/web/index.html", f"{SITE}/", f"{SITE}/og.png"),
+    ("docs/index.html", f"{PAGES}/", f"{PAGES}/og.png"),
+])
+def test_pages_have_full_meta(page, url, image):
     html = (ROOT / page).read_text(encoding="utf-8")
     assert re.search(r"<title>[^<]*Multicam[^<]*</title>", html)
     assert f'<link rel="canonical" href="{url}">' in html
@@ -54,7 +60,7 @@ def test_pages_have_full_meta(page, url):
     for k in ("og:type", "og:site_name", "og:title", "og:description", "og:image:alt"):
         assert _meta(html, "property", k), k
     assert _meta(html, "property", "og:url") == url
-    assert _meta(html, "property", "og:image") == f"{SITE}/og.png"
+    assert _meta(html, "property", "og:image") == image
     assert _meta(html, "property", "og:image:width") == "1200" and _meta(html, "property", "og:image:height") == "630"
     assert _meta(html, "name", "twitter:card") == "summary_large_image"
     assert _meta(html, "name", "twitter:site") == "@apsolut" and _meta(html, "name", "twitter:creator") == "@apsolut"

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gallery · Multicam: one phone shot, a multicam edit</title>
 <meta name="description" content="Examples made with Multicam: one selfie take becomes a multicam edit. The real take is camera A; AI cameras re-shoot the same moment with open models in ComfyUI.">
-<link rel="canonical" href="https://multicam.apsolut.dev/gallery/">
+<link rel="canonical" href="https://apsolut.github.io/one-shot-multicam/">
 <meta name="robots" content="index,follow">
 <meta name="author" content="Aleksandar Perisic">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Multicam">
 <meta property="og:title" content="Multicam gallery: one phone shot, a multicam edit">
 <meta property="og:description" content="Examples made with Multicam: one selfie take becomes a multicam edit. The real take is camera A; AI cameras re-shoot the same moment with open models in ComfyUI.">
-<meta property="og:url" content="https://multicam.apsolut.dev/gallery/">
-<meta property="og:image" content="https://multicam.apsolut.dev/og.png">
+<meta property="og:url" content="https://apsolut.github.io/one-shot-multicam/">
+<meta property="og:image" content="https://apsolut.github.io/one-shot-multicam/og.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,7 +24,7 @@
 <meta name="twitter:creator" content="@apsolut">
 <meta name="twitter:title" content="Multicam gallery: one phone shot, a multicam edit">
 <meta name="twitter:description" content="Examples made with Multicam: one selfie take becomes a multicam edit. The real take is camera A; AI cameras re-shoot the same moment with open models in ComfyUI.">
-<meta name="twitter:image" content="https://multicam.apsolut.dev/og.png">
+<meta name="twitter:image" content="https://apsolut.github.io/one-shot-multicam/og.png">
 <meta name="twitter:image:alt" content="Multicam: one phone shot (camera A) next to four AI camera angles: close-up, profile, wide and low angle.">
 <meta name="theme-color" content="#0a0a0a">
 <meta name="color-scheme" content="dark">
@@ -36,13 +36,13 @@
  "@context": "https://schema.org",
  "@type": "CollectionPage",
  "name": "Multicam gallery",
- "url": "https://multicam.apsolut.dev/gallery/",
+ "url": "https://apsolut.github.io/one-shot-multicam/",
  "description": "Examples made with Multicam: one selfie take becomes a multicam edit. The real take is camera A; AI cameras re-shoot the same moment with open models in ComfyUI.",
- "image": "https://multicam.apsolut.dev/og.png",
+ "image": "https://apsolut.github.io/one-shot-multicam/og.png",
  "isPartOf": {
   "@type": "WebSite",
   "name": "Multicam",
-  "url": "https://multicam.apsolut.dev/"
+  "url": "https://apsolut.github.io/one-shot-multicam/"
  },
  "author": {
   "@type": "Person",
@@ -124,11 +124,18 @@
 <script src="assets/subpage.js"></script>
 <script src="config.js"></script>
 <script>
-// Same file on Fly (/gallery/) and GitHub Pages: assets are relative; "/" links go to the live app on *.github.io.
-const HOME = window.MCSubpage ? MCSubpage.home : (/\.github\.io$/.test(location.hostname) ? "https://multicam.apsolut.dev/" : "/");
+// Same file on a self-hosted app (/gallery/) and GitHub Pages: assets are relative.
+// On *.github.io there is no app, so home links stay on this gallery and the primary CTA
+// goes to the GitHub repo / self-host instructions.
+const PAGES = /\.github\.io$/.test(location.hostname);
+const HOME = window.MCSubpage ? MCSubpage.home : (PAGES ? "./" : "/");
+const REPO = "https://github.com/apsolut/one-shot-multicam";
 window.MCSubpage ? MCSubpage.mount(document.getElementById("hdr"), "gallery", "Gallery")
   : (document.getElementById("hdr").outerHTML = `<header class="top"><a class="brand" href="${HOME}">Multicam</a></header>`);
-document.querySelectorAll('a[data-home]').forEach(a => a.href = HOME);
+document.querySelectorAll('a[data-home]').forEach(a => {
+  if (PAGES) { a.href = REPO + "#quick-start"; if (a.classList.contains("primary")) a.textContent = "Run it yourself"; }
+  else a.href = HOME;
+});
 const G = window.MULTICAM_GALLERY || {items: []};
 document.getElementById("repo2").href = G.repo;
 // the grid: one card per example (Talk items from config.js + the Scene, Dub and Music examples)
